@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scratch Buddy</title>
+<meta name="description" content="A gentle nudge when your hand heads to your head. Everything stays on your device.">
+<meta name="theme-color" content="#FFF1F5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scratch Buddy">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FFF1F5; --dot:#FFE2EB; --ink:#4D2437; --mist:#8C5A70; --rule:#F6CAD8;
+  --strawberry:#E8588A; --raspberry:#C9366F; --raspberry-dark:#A82A5A;
+  --bubblegum:#FFB3CB; --petal:#FFD9E5; --petal-hover:#FFC8DA; --petal-light:#FFEAF1;
+  --hot:#FF4D8D; --dusty:#E6D3DA; --ash:#C4A3B2; --mint:#43C79E; --butter:#FFDD7A; --chalk:#FFFDFE;
+  --off-track:#EBCFDA;
+  --display:"Fredoka",ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;
+  --body:"Nunito",ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --ar:1.3333;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--body);color:var(--ink);background-color:var(--bg);
+  background-image:radial-gradient(var(--dot) 2.4px,transparent 2.9px),radial-gradient(var(--dot) 2.4px,transparent 2.9px);
+  background-size:30px 30px;background-position:0 0,15px 15px;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+
+.app{max-width:760px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:14px;
+  padding:calc(12px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
+header,.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:72px}
+.brand{display:flex;align-items:center;gap:2px;min-width:0}
+.brand .buddy{width:70px;height:70px;flex:none;margin-left:-8px}
+.wordmark{margin:0;font:700 clamp(26px,5.6vw,34px)/1 var(--display);color:var(--raspberry);white-space:nowrap;
+  text-shadow:-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,2px 2px 0 #fff,0 -3px 0 #fff,0 3px 0 #fff,-3px 0 0 #fff,3px 0 0 #fff,3px 5px 0 var(--bubblegum)}
+.chip{appearance:none;-webkit-appearance:none;border:0;cursor:pointer;font:700 16px var(--body);min-height:44px;padding:0 20px;border-radius:999px;
+  background:var(--petal);color:var(--raspberry-dark);transition:background-color .15s,transform .08s}
+.chip:hover{background:var(--petal-hover)} .chip:active{transform:scale(.97)}
+.chip.small{min-height:36px;padding:0 14px;font-size:14.5px}
+
+.col{position:relative;margin:auto;display:flex;flex-direction:column;gap:20px;
+  width:min(100%,calc(var(--maxh,60vh) * var(--ar) + 20px))}
+.mirror{position:relative;padding:10px;border-radius:40px;background:var(--ring,var(--bubblegum));transition:background-color .4s ease}
+.inner{position:relative;border-radius:30px;overflow:hidden;aspect-ratio:var(--ar);background:var(--petal-light);isolation:isolate;transform:translateZ(0)}
+.feed{position:absolute;inset:0;transform:scaleX(-1)}
+.feed video{position:absolute;left:50%;top:50%;width:100%;height:100%;object-fit:cover;transform:translate(-50%,-50%) rotate(var(--rot,0deg))}
+.feed.turn1 video,.feed.turn3 video{width:calc(100% / var(--ar));height:calc(100% * var(--ar))}
+.feed canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.well{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:26px 22px;gap:6px;background:var(--petal-light)}
+.well .buddy{width:clamp(120px,38%,210px);aspect-ratio:1;margin-bottom:0}
+.well h2{margin:0;font:600 clamp(24px,4.6vw,30px)/1.15 var(--display);color:var(--ink)}
+.well p{margin:0;max-width:30em;font:700 16.5px/1.45 var(--body);color:var(--mist)}
+.progress{width:min(280px,72%);height:12px;border-radius:99px;background:var(--petal);overflow:hidden;margin-top:10px}
+.progress>div{height:100%;width:0;border-radius:99px;background:var(--strawberry);transition:width .25s ease}
+.pill{position:absolute;z-index:3;left:14px;top:14px;display:flex;align-items:center;gap:9px;padding:7px 15px 7px 13px;border-radius:99px;
+  background:rgba(255,253,254,.95);font:800 14px var(--body);color:var(--ink)}
+.pill i{width:10px;height:10px;border-radius:50%;background:var(--ash);transition:background-color .2s}
+.pill.second{top:58px;font-weight:700;font-size:13px;color:var(--mist)}
+.banner{position:absolute;z-index:3;left:14px;right:14px;bottom:14px;display:flex;align-items:center;gap:12px;padding:12px 20px;border-radius:99px;
+  background:rgba(255,253,254,.97);border:2px solid var(--bubblegum);font:800 17px/1.3 var(--body);color:var(--ink);
+  opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .35s ease,transform .35s ease}
+.banner.show{opacity:1;transform:none}
+.banner svg{width:24px;height:24px;flex:none}
+.spark{position:absolute;pointer-events:none}
+.spark polygon{fill:currentColor}
+.s1{right:-16px;top:-18px;width:38px;color:var(--butter)}
+.s2{right:-30px;top:22px;width:17px;color:var(--bubblegum)}
+.s3{left:-18px;bottom:-14px;width:26px;color:var(--butter)}
+@media (max-width:560px){.s1{right:-8px;top:-16px}.s2{right:-14px;top:22px}.s3{left:-10px;bottom:-12px}}
+.app{overflow-x:clip}
+
+.controls{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.candy{appearance:none;-webkit-appearance:none;border:0;cursor:pointer;font:800 18px var(--body);min-height:58px;min-width:210px;padding:0 34px;border-radius:999px;
+  color:var(--raspberry-dark);background:var(--petal);box-shadow:0 5px 0 var(--bubblegum);transition:transform .08s,box-shadow .08s,background-color .15s}
+.candy:hover{background:var(--petal-hover)}
+.candy:active{transform:translateY(3px);box-shadow:0 2px 0 var(--bubblegum)}
+.candy.primary{background:var(--raspberry);color:#fff;box-shadow:0 5px 0 var(--raspberry-dark)}
+.candy.primary:hover{background:#b82f66}
+.candy.primary:active{box-shadow:0 2px 0 var(--raspberry-dark)}
+.candy:disabled{opacity:.65;cursor:default;transform:none}
+.count{font:800 16.5px var(--body);color:var(--mist)}
+.foot{padding-top:8px;text-align:center;font:700 13.5px/1.5 var(--body);color:var(--mist)}
+.tip{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px auto 0;padding:8px 8px 8px 16px;border-radius:99px;background:var(--petal);color:var(--raspberry-dark);max-width:max-content}
+.tip button{appearance:none;border:0;background:transparent;color:inherit;font:800 18px var(--body);width:32px;height:32px;border-radius:50%;cursor:pointer}
+
+.prefs{position:fixed;inset:0;z-index:30;overflow:auto;background-color:var(--bg);
+  background-image:radial-gradient(var(--dot) 2.4px,transparent 2.9px),radial-gradient(var(--dot) 2.4px,transparent 2.9px);
+  background-size:30px 30px;background-position:0 0,15px 15px}
+.prefs-inner{max-width:680px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 22px calc(30px + env(safe-area-inset-bottom))}
+.topbar h1{margin:0;font:600 clamp(26px,5vw,32px)/1 var(--display);display:flex;align-items:center;gap:10px}
+.topbar h1 svg{width:24px;height:24px}
+.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 14px;min-height:66px;padding:10px 0;border-bottom:1.5px solid var(--rule)}
+.row>.ctl,.row>.stepper{margin-left:auto}
+.row .lab{font:800 17px/1.3 var(--body)}
+.row .sub{font:700 13.5px/1.4 var(--body);color:var(--mist);margin-top:2px}
+.ctl{display:flex;align-items:center;gap:12px;flex:none}
+.switch{position:relative;flex:none;width:58px;height:34px;padding:0;border:0;border-radius:99px;background:var(--off-track);cursor:pointer;transition:background-color .2s}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:var(--chalk);box-shadow:0 1px 2px rgba(77,36,55,.25);transition:transform .2s}
+.switch[aria-checked="true"]{background:var(--strawberry)}
+.switch[aria-checked="true"]::after{transform:translateX(24px)}
+.stepper{display:flex;align-items:center;gap:8px;flex:none}
+.round{width:44px;height:44px;border-radius:50%;border:2px solid var(--raspberry);background:transparent;color:var(--raspberry);font:800 24px/1 var(--body);cursor:pointer;padding:0}
+.round:hover{background:var(--petal)}
+.val{min-width:6.4em;text-align:center;font:800 16px var(--body);color:var(--raspberry-dark)}
+.row.words{display:block;padding-bottom:18px}
+.words input{width:100%;margin-top:10px;font:700 17px var(--body);padding:13px 20px;border-radius:99px;border:2px solid var(--bubblegum);background:var(--chalk);color:var(--ink)}
+.words input:focus{outline:none;border-color:var(--strawberry);box-shadow:0 0 0 4px var(--petal-hover)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips button{appearance:none;cursor:pointer;font:700 14px/1.3 var(--body);padding:8px 14px;border-radius:99px;border:2px solid var(--petal-hover);background:var(--chalk);color:var(--raspberry-dark);text-align:left}
+.chips button[aria-pressed="true"]{background:var(--petal);border-color:var(--strawberry)}
+.sheet{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(77,36,55,.35)}
+.sheet .card{width:min(520px,100%);max-height:80vh;display:flex;flex-direction:column;background:var(--chalk);border-radius:28px;padding:22px;box-shadow:0 12px 0 var(--bubblegum)}
+.sheet h3{margin:0 0 4px;font:600 24px var(--display)}
+.sheet ul{list-style:none;margin:10px 0;padding:0;overflow:auto;font:700 15.5px/1.9 var(--body);color:var(--ink);flex:1;min-height:60px}
+.sheet .empty{color:var(--mist)}
+.sheet .btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <div class="brand"><span class="buddy" id="brandBuddy"></span><h1 class="wordmark">Scratch Buddy</h1></div>
+    <button class="chip" id="prefsBtn" type="button">Preferences</button>
+  </header>
+
+  <div class="col" id="col">
+    <div class="mirror" id="mirror">
+      <svg class="spark s1" viewBox="-1 -1 2 2" aria-hidden="true"><polygon points="0,-0.96 0.26,-0.26 0.96,0 0.26,0.26 0,0.96 -0.26,0.26 -0.96,0 -0.26,-0.26"/></svg>
+      <svg class="spark s2" viewBox="-1 -1 2 2" aria-hidden="true"><polygon points="0,-0.96 0.26,-0.26 0.96,0 0.26,0.26 0,0.96 -0.26,0.26 -0.96,0 -0.26,-0.26"/></svg>
+      <svg class="spark s3" viewBox="-1 -1 2 2" aria-hidden="true"><polygon points="0,-0.96 0.26,-0.26 0.96,0 0.26,0.26 0,0.96 -0.26,0.26 -0.96,0 -0.26,-0.26"/></svg>
+      <div class="inner" id="inner">
+        <div class="feed" id="feed"><video id="video" playsinline muted autoplay></video><canvas id="zone"></canvas></div>
+        <div class="well" id="well">
+          <span class="buddy" id="wellBuddy"></span>
+          <h2 id="wellTitle"></h2>
+          <p id="wellCaption" aria-live="polite"></p>
+          <div class="progress" id="progress" hidden><div id="bar"></div></div>
+        </div>
+        <div class="pill" id="pill"><i id="pillDot"></i><span id="pillText"></span></div>
+        <div class="pill second" id="pill2" hidden>Picture turned upright</div>
+        <div class="banner" id="banner" role="status" aria-live="polite"><span id="bannerHeart"></span><span id="bannerText"></span></div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="candy primary" id="mainBtn" type="button">Start camera</button>
+      <span class="count" id="countText"></span>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div>Video stays on this device and is never saved or uploaded.</div>
+    <div class="tip" id="tip" hidden><span>On iPad: tap Share, then Add to Home Screen.</span><button id="tipClose" type="button" aria-label="Dismiss tip">&times;</button></div>
+  </div>
+</div>
+
+<section class="prefs" id="prefs" hidden aria-label="Preferences">
+  <div class="prefs-inner">
+    <div class="topbar">
+      <h1>Preferences<span id="prefsHeart"></span></h1>
+      <button class="chip" id="doneBtn" type="button">Done</button>
+    </div>
+    <div class="row"><div class="lab">Sound</div><button class="switch" role="switch" id="sw-sound" aria-label="Sound"></button></div>
+    <div class="row"><div><div class="lab">Alarm volume</div><div class="sub">Also turn the device volume up.</div></div><div class="ctl"><button class="chip small" id="tryBeep" type="button">Try it</button><div class="stepper"><button class="round" type="button" data-key="volume" data-d="-1" aria-label="Quieter">&minus;</button><span class="val" id="val-volume"></span><button class="round" type="button" data-key="volume" data-d="1" aria-label="Louder">+</button></div></div></div>
+    <div class="row"><div class="lab">Show the message on screen</div><button class="switch" role="switch" id="sw-banner" aria-label="Show the message on screen"></button></div>
+    <div class="row"><div class="lab">Show the camera picture</div><button class="switch" role="switch" id="sw-showPreview" aria-label="Show the camera picture"></button></div>
+    <div class="row"><div><div class="lab">Keep the screen awake while watching</div><div class="sub">Otherwise the screen may lock and Buddy stops watching.</div></div><button class="switch" role="switch" id="sw-keepAwake" aria-label="Keep the screen awake while watching"></button></div>
+    <div class="row"><div><div class="lab">Keep a private log of reminders</div><div class="sub">Saved on this device only.</div></div><div class="ctl"><button class="chip small" id="viewLog" type="button">View</button><button class="switch" role="switch" id="sw-keepLog" aria-label="Keep a private log of reminders"></button></div></div>
+    <div class="row"><div class="lab">Wait before reminding</div><div class="stepper"><button class="round" type="button" data-key="hold" data-d="-1" aria-label="Wait less">&minus;</button><span class="val" id="val-hold"></span><button class="round" type="button" data-key="hold" data-d="1" aria-label="Wait longer">+</button></div></div>
+    <div class="row"><div class="lab">At most one reminder every</div><div class="stepper"><button class="round" type="button" data-key="cooldown" data-d="-1" aria-label="Remind more often">&minus;</button><span class="val" id="val-cooldown"></span><button class="round" type="button" data-key="cooldown" data-d="1" aria-label="Remind less often">+</button></div></div>
+    <div class="row words"><div class="lab">Reminder wording</div><input id="message" type="text" maxlength="80" autocomplete="off" spellcheck="true" aria-label="Reminder wording"><div class="chips" id="presets"></div></div>
+  </div>
+</section>
+
+<div class="sheet" id="logSheet" hidden role="dialog" aria-modal="true" aria-label="Reminder log">
+  <div class="card">
+    <h3>Reminder log</h3>
+    <div class="sub" id="logCount" style="font:700 14px var(--body);color:var(--mist)"></div>
+    <ul id="logList"></ul>
+    <div class="btns"><button class="chip small" id="logCopy" type="button">Copy</button><button class="chip small" id="logClear" type="button">Clear</button><button class="chip" id="logClose" type="button">Close</button></div>
+  </div>
+</div>
+
+<noscript><p style="padding:24px;font:700 18px sans-serif">Scratch Buddy needs JavaScript to run.</p></noscript>
+
+<script type="module">
+"use strict";
+
+// ------------------------------ constants ------------------------------
+const DEFAULT_MESSAGE = "Try pressing or patting instead of scratching.";
+const PRESETS = [DEFAULT_MESSAGE, "Hands down for a moment. You are doing fine.", "Pause and breathe. Press gently instead."];
+const HOLD_CHOICES = [1, 2, 3, 4, 5, 7, 10];                 // seconds a hand must stay on the head
+const COOLDOWN_CHOICES = [10, 20, 30, 45, 60, 90, 120];      // seconds between reminders
+const GRACE = 1.0, FACE_MEMORY = 3.0, BANNER_SECONDS = 4.0;
+// Looking is the costly part, so do it only as often as needed (checks per second: nothing happening 5, hand in view 10)
+const IDLE_EVERY = 0.2, ACTIVE_EVERY = 0.1, SEARCH_EVERY = 0.4, NOBODY_EVERY = 1.0, NOBODY_AFTER = 10, ACTIVE_KEEP = 2.0, FACE_EVERY_S = 0.5;
+const VOLUMES = [["Soft", 0.10, 1, "sine"], ["Gentle", 0.22, 1, "sine"], ["Medium", 0.45, 2, "sine"], ["Loud", 0.75, 2, "square"], ["Very loud", 1.0, 3, "square"]];   // name, strength, beeps, wave
+const ZONE_SIDE = 0.45, ZONE_UP = 1.0, ZONE_DOWN = 0.35;     // head zone, as fractions of the face box
+const FINGERTIPS = [4, 8, 12, 16, 20];
+
+const LIB_BASES = [
+  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest",
+  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14",
+];
+const MODELS = {
+  hand: { label: "hand tracking", local: "models/hand_landmarker.task", min: 1000000, urls: [
+    "https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full/resolve/main/hand_landmarker.task",
+    "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"] },
+  face: { label: "face finding", local: "models/blaze_face_short_range.tflite", min: 50000, urls: [
+    "https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range/resolve/main/blaze_face_short_range.tflite",
+    "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite"] },
+};
+
+const C = { bubblegum: [255, 179, 203], hot: [255, 77, 141], dusty: "#E6D3DA", face: "#FFC4D6", rim: "#F59AB8", cheek: "#FF9DB9",
+  rasp: "#C9366F", raspDark: "#A82A5A", ink: "#4D2437", mist: "#8C5A70", hotHex: "#FF4D8D", chalk: "#FFFDFE" };
+
+// ------------------------------ small helpers ------------------------------
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+};
+const lerp = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * t));
+const rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
+const nearestIndex = (list, v) => list.reduce((best, x, i) => Math.abs(x - v) < Math.abs(list[best] - v) ? i : best, 0);
+const secondsText = (v) => `${v} second${v === 1 ? "" : "s"}`;
+
+// ------------------------------ settings ------------------------------
+const SETTINGS_KEY = "scratchBuddy.settings.v1", LOG_KEY = "scratchBuddy.log.v1", TIP_KEY = "scratchBuddy.tipDismissed.v1";
+const DEFAULTS = { sound: true, volume: 4, banner: true, showPreview: true, keepAwake: true, keepLog: false, hold: 3, cooldown: 30, message: DEFAULT_MESSAGE };
+function cleanMessage(m) { return String(m ?? "").replace(/\s+/g, " ").trim().slice(0, 80); }
+function normalize(raw) {
+  const s = { ...DEFAULTS, ...(raw && typeof raw === "object" ? raw : {}) };
+  for (const k of ["sound", "banner", "showPreview", "keepAwake", "keepLog"]) s[k] = !!s[k];
+  s.volume = Math.min(5, Math.max(1, Math.round(Number(s.volume)) || DEFAULTS.volume));
+  s.hold = Math.min(10, Math.max(0.5, Number(s.hold) || DEFAULTS.hold));
+  s.cooldown = Math.min(300, Math.max(5, Number(s.cooldown) || DEFAULTS.cooldown));
+  s.message = cleanMessage(s.message) || DEFAULT_MESSAGE;
+  return s;
+}
+const settings = normalize(store.get(SETTINGS_KEY, null));
+const saveSettings = () => store.set(SETTINGS_KEY, settings);
+
+// ------------------------------ Buddy the bear (SVG) ------------------------------
+function heartPts(cx, cy, size, n = 48) {
+  const u = size * 0.94 / 32, pts = [];
+  for (let i = 0; i < n; i++) {
+    const t = 2 * Math.PI * i / n;
+    const x = 16 * Math.sin(t) ** 3;
+    const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+    pts.push(`${(cx + x * u).toFixed(2)},${(cy + (y - 2.5) * u).toFixed(2)}`);
+  }
+  return pts.join(" ");
+}
+function heartSVG(color) {
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="${heartPts(12, 12, 24)}" fill="${color}"/></svg>`;
+}
+function buddySVG(expr) {
+  const cx = 47, cy = 60, r = 33, ink = C.ink;
+  let g = "";
+  for (const sx of [-1, 1]) {
+    const ex = cx + sx * r * 0.74, ey = cy - r * 0.80, er = r * 0.36;
+    g += `<circle cx="${ex}" cy="${ey}" r="${er}" fill="${C.face}" stroke="${C.rim}" stroke-width="1.7"/>`;
+    g += `<circle cx="${ex}" cy="${ey}" r="${er * 0.52}" fill="${C.cheek}"/>`;
+  }
+  g += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${C.face}" stroke="${C.rim}" stroke-width="1.7"/>`;
+  const bx = cx, by = cy - r * 0.97, bw = r * 0.27;
+  g += `<polygon points="${bx},${by} ${bx - bw * 1.3},${by - bw * 0.85} ${bx - bw * 1.3},${by + bw * 0.85}" fill="${C.rasp}"/>`;
+  g += `<polygon points="${bx},${by} ${bx + bw * 1.3},${by - bw * 0.85} ${bx + bw * 1.3},${by + bw * 0.85}" fill="${C.rasp}"/>`;
+  g += `<circle cx="${bx}" cy="${by}" r="${bw * 0.42}" fill="${C.raspDark}"/>`;
+  for (const sx of [-1, 1]) g += `<ellipse cx="${cx + sx * r * 0.64}" cy="${cy + r * 0.30}" rx="${r * 0.17}" ry="${r * 0.105}" fill="${C.cheek}"/>`;
+  const ey = cy + r * 0.05;
+  for (const sx of [-1, 1]) {
+    const ex = cx + sx * r * 0.40;
+    if (expr === "calm") {
+      const er = r * 0.115;
+      g += `<circle cx="${ex}" cy="${ey}" r="${er}" fill="${ink}"/><circle cx="${ex + er * 0.12}" cy="${ey - er * 0.40}" r="${er * 0.38}" fill="${C.chalk}"/>`;
+    } else if (expr === "nudge") {
+      g += `<path d="M${ex - 4.6} ${ey + 1.6} Q${ex} ${ey - 4.6} ${ex + 4.6} ${ey + 1.6}" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linecap="round"/>`;
+    } else {
+      g += `<path d="M${ex - 4.6} ${ey - 0.6} Q${ex} ${ey + 4.4} ${ex + 4.6} ${ey - 0.6}" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linecap="round"/>`;
+    }
+  }
+  const my = cy + r * 0.27;
+  if (expr === "nudge") g += `<path d="M${cx - 4.6} ${my + 0.7} A4.6 4.6 0 0 0 ${cx + 4.6} ${my + 0.7} Z" fill="${ink}"/>`;
+  else if (expr === "sleep") g += `<ellipse cx="${cx}" cy="${my + 0.8}" rx="1.2" ry="1.6" fill="${ink}"/>`;
+  else for (const sx of [-1, 1]) { const mr = r * 0.085, mx = cx + sx * mr; g += `<path d="M${mx - mr} ${my} A${mr} ${mr} 0 0 0 ${mx + mr} ${my}" fill="none" stroke="${ink}" stroke-width="1.9" stroke-linecap="round"/>`; }
+  if (expr === "nudge") g += `<polygon points="${heartPts(87, 14, 19)}" fill="${C.hotHex}"/>`;
+  if (expr === "sleep") for (const [zx, zy, zs] of [[80, 17, 7], [90, 7, 6]])
+    g += `<polyline points="${zx - zs},${zy - zs} ${zx + zs},${zy - zs} ${zx - zs},${zy + zs} ${zx + zs},${zy + zs}" fill="none" stroke="${C.mist}" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 100 100" width="100%" height="100%" role="img" aria-label="Buddy the bear, ${expr === "sleep" ? "napping" : expr === "nudge" ? "smiling" : "watching"}">${g}</svg>`;
+}
+function setBuddy(el, expr) { if (el.dataset.expr !== expr) { el.dataset.expr = expr; el.innerHTML = buddySVG(expr); } }
+
+// ------------------------------ head zone + timer (same idea as the desktop app) ------------------------------
+function headZone(b) {
+  return [b.xmin - ZONE_SIDE * b.width, b.ymin - ZONE_UP * b.height, b.xmin + b.width + ZONE_SIDE * b.width, b.ymin + ZONE_DOWN * b.height];
+}
+function handInZone(hands, zone) {
+  if (!zone || !hands || !hands.length) return false;
+  const [l, t, r, b] = zone;
+  for (const hand of hands) for (const i of FINGERTIPS) {
+    const p = hand[i];
+    if (p && p.x >= l && p.x <= r && p.y >= t && p.y <= b) return true;
+  }
+  return false;
+}
+class DwellTimer {
+  constructor(hold, cooldown, grace = GRACE) { this.hold = hold; this.cooldown = cooldown; this.grace = grace; this.since = null; this.lastOn = 0; this.lastFire = -1e9; }
+  reset() { this.since = null; }
+  update(now, touching) {
+    if (touching) {
+      this.lastOn = now;
+      if (this.since === null) this.since = now;
+      if (now - this.since >= this.hold && now - this.lastFire >= this.cooldown) { this.lastFire = now; return true; }
+    } else if (this.since !== null && now - this.lastOn > this.grace) this.since = null;
+    return false;
+  }
+}
+class Detector {
+  constructor(hand, face) {
+    this.hand = hand; this.face = face;
+    this.zone = null; this.zoneTime = -1e9; this.lastTs = 0; this.faceTry = -1e9;
+    this.k = 0; this.stepNo = 0; this.pending = null;       // k = quarter-turns (clockwise) that put the person upright
+    this.canvas = document.createElement("canvas"); this.ctx = this.canvas.getContext("2d");
+  }
+  hasFace(now) { return !!this.zone && now - this.zoneTime < FACE_MEMORY; }
+  ts(nowMs) { this.lastTs = Math.max(this.lastTs + 1, Math.round(nowMs)); return this.lastTs; }   // MediaPipe wants ever-increasing milliseconds
+  source(video, k) {                                         // the picture turned k quarter-turns clockwise (0 = the video itself)
+    if (!k) return video;
+    const vw = video.videoWidth, vh = video.videoHeight, w = k % 2 ? vh : vw, h = k % 2 ? vw : vh;
+    if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
+    const c = this.ctx;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h);
+    c.translate(w / 2, h / 2); c.rotate(k * Math.PI / 2); c.drawImage(video, -vw / 2, -vh / 2, vw, vh);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    return this.canvas;
+  }
+  findFace(video, k, nowMs) {
+    const src = this.source(video, k), w = src.videoWidth || src.width, h = src.videoHeight || src.height;
+    const dets = this.face.detectForVideo(src, this.ts(nowMs)).detections || [];
+    let best = null, area = -1;
+    for (const d of dets) { const bb = d.boundingBox; if (bb && bb.width * bb.height > area) { area = bb.width * bb.height; best = bb; } }
+    return best ? headZone({ xmin: best.originX / w, ymin: best.originY / h, width: best.width / w, height: best.height / h }) : null;
+  }
+  process(video, nowMs) {
+    const now = nowMs / 1000, known = this.hasFace(now);
+    if (!known || now - this.faceTry >= FACE_EVERY_S) {
+      this.faceTry = now;
+      let k = this.k;
+      if (!known) { k = this.pending !== null ? this.pending : (this.k + this.stepNo) % 4; this.stepNo = (this.stepNo + 1) % 4; }   // nobody found: also try the other ways up
+      const zone = this.findFace(video, k, nowMs);
+      if (!zone) this.pending = null;
+      else if (k === this.k) { this.zone = zone; this.zoneTime = now; this.pending = null; }
+      else if (this.pending === k) { this.k = k; this.zone = zone; this.zoneTime = now; this.pending = null; this.stepNo = 0; }   // seen twice in a row: switch
+      else this.pending = k;                                                                                                       // seen once: check again next time
+    }
+    if (!this.hasFace(now)) return { zone: null, touching: false, k: this.k, hands: 0 };
+    const hands = this.hand.detectForVideo(this.source(video, this.k), this.ts(nowMs)).landmarks || [];
+    return { zone: this.zone, touching: handInZone(hands, this.zone), k: this.k, hands: hands.length };
+  }
+  close() { try { this.hand.close(); } catch {} try { this.face.close(); } catch {} }
+}
+
+// ------------------------------ loading the tracking library and models ------------------------------
+class Friendly extends Error { constructor(title, caption) { super(caption); this.title = title; this.caption = caption; } }
+
+async function openCache() { try { return "caches" in self ? await caches.open("scratch-buddy-models-v1") : null; } catch { return null; } }
+async function fetchModel(src, onPct) {
+  const cache = await openCache();
+  let lastErr = null;
+  for (const url of [src.local, ...src.urls]) {
+    try {
+      if (cache) {
+        const hit = await cache.match(url);
+        if (hit) { const b = new Uint8Array(await hit.arrayBuffer()); if (b.length >= src.min) { onPct(1); return b; } }
+      }
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const total = Number(res.headers.get("content-length")) || 0;
+      let buf;
+      if (res.body && res.body.getReader) {
+        const reader = res.body.getReader(), chunks = []; let got = 0;
+        for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; if (total) onPct(Math.min(0.99, got / total)); }
+        buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
+      } else buf = new Uint8Array(await res.arrayBuffer());
+      if (buf.length < src.min) throw new Error("the download looks incomplete");
+      onPct(1);
+      if (cache) { try { await cache.put(url, new Response(buf, { headers: { "content-type": "application/octet-stream" } })); } catch {} }
+      return buf;
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("no download source worked");
+}
+async function loadVisionLib() {
+  let lastErr = null;
+  for (const base of LIB_BASES) {
+    try {
+      const mod = await import(base + "/vision_bundle.mjs");
+      const api = mod.FilesetResolver ? mod : (mod.default || mod);
+      if (!api.FilesetResolver) throw new Error("unexpected library shape");
+      return { api, fileset: await api.FilesetResolver.forVisionTasks(base + "/wasm") };
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("could not load the tracking library");
+}
+async function buildDetector(report) {
+  report("Loading the tracking library\u2026", 0.04);
+  let lib;
+  try { lib = await loadVisionLib(); }
+  catch (e) { throw new Friendly("Couldn\u2019t get Buddy ready", "The tracking library couldn\u2019t be downloaded. Check your internet connection and try again."); }
+  report("Getting the hand-tracking model\u2026", 0.15);
+  let handBytes, faceBytes;
+  try {
+    handBytes = await fetchModel(MODELS.hand, (p) => report("Getting the hand-tracking model\u2026", 0.15 + 0.65 * p));
+    faceBytes = await fetchModel(MODELS.face, (p) => report("Getting the face-finding model\u2026", 0.80 + 0.12 * p));
+  } catch (e) { throw new Friendly("Couldn\u2019t get Buddy ready", "The tracking models couldn\u2019t be downloaded. Check your internet connection and try again."); }
+  report("Starting up\u2026", 0.95);
+  try {
+    const hand = await lib.api.HandLandmarker.createFromOptions(lib.fileset, {
+      baseOptions: { modelAssetBuffer: handBytes, delegate: "CPU" }, runningMode: "VIDEO", numHands: 2,
+      minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+    const face = await lib.api.FaceDetector.createFromOptions(lib.fileset, {
+      baseOptions: { modelAssetBuffer: faceBytes, delegate: "CPU" }, runningMode: "VIDEO", minDetectionConfidence: 0.5 });
+    report("Ready", 1);
+    return new Detector(hand, face);
+  } catch (e) {
+    console.error(e);
+    throw new Friendly("Couldn\u2019t start Buddy", "This browser couldn\u2019t start the tracking. Try Safari or Chrome, and make sure it is up to date.");
+  }
+}
+
+// ------------------------------ app state ------------------------------
+const S = { phase: "idle", notice: "", errorTitle: "", count: 0, touching: false, zone: null, k: 0, alertStart: null, bannerUntil: 0, progress: { label: "", pct: 0 } };
+let detector = null, stream = null, rafId = 0, token = 0, lastVideoTime = -1, curAr = 1.3333, wake = null, audioCtx = null;
+if ((navigator.maxTouchPoints || 0) > 0 && window.matchMedia && matchMedia("(orientation: portrait)").matches) { curAr = 0.75; document.documentElement.style.setProperty("--ar", "0.75"); }
+const timer = new DwellTimer(settings.hold, settings.cooldown);
+
+const el = {
+  app: $("app"), brandBuddy: $("brandBuddy"), prefsBtn: $("prefsBtn"), mirror: $("mirror"), inner: $("inner"), video: $("video"), zone: $("zone"),
+  well: $("well"), wellBuddy: $("wellBuddy"), wellTitle: $("wellTitle"), wellCaption: $("wellCaption"), progress: $("progress"), bar: $("bar"),
+  pill: $("pill"), pill2: $("pill2"), pillDot: $("pillDot"), pillText: $("pillText"), banner: $("banner"), bannerHeart: $("bannerHeart"), bannerText: $("bannerText"),
+  mainBtn: $("mainBtn"), countText: $("countText"), tip: $("tip"), tipClose: $("tipClose"),
+  prefs: $("prefs"), doneBtn: $("doneBtn"), prefsHeart: $("prefsHeart"), message: $("message"), presets: $("presets"),
+  logSheet: $("logSheet"), logList: $("logList"), logCount: $("logCount"),
+};
+el.bannerHeart.innerHTML = heartSVG(C.hotHex);
+el.prefsHeart.innerHTML = heartSVG(C.hotHex);
+
+// ------------------------------ audio, wake lock, log ------------------------------
+function ensureAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = audioCtx || new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  } catch {}
+}
+function playAlert(level) {                                   // louder levels are stronger, squarer and beep more often
+  if (!audioCtx) return;
+  try {
+    const [, strength, beeps, wave] = VOLUMES[Math.min(5, Math.max(1, level)) - 1];
+    const t0 = audioCtx.currentTime + 0.02;
+    const tone = audioCtx.createBiquadFilter(); tone.type = "lowpass"; tone.frequency.value = wave === "square" ? 3200 : 6000;
+    const master = audioCtx.createGain(); master.gain.value = strength;
+    tone.connect(master); master.connect(audioCtx.destination);
+    for (let i = 0; i < beeps; i++) {
+      const t = t0 + i * 0.3, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = wave; o.frequency.setValueAtTime(i % 2 === 0 ? 988 : 740, t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + 0.015);
+      g.gain.setValueAtTime(1, t + 0.17); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+      o.connect(g); g.connect(tone); o.start(t); o.stop(t + 0.28);
+    }
+  } catch {}
+}
+async function acquireWake() {
+  if (!settings.keepAwake || !("wakeLock" in navigator) || wake) return;
+  try { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } catch { wake = null; }
+}
+function releaseWake() { try { if (wake) wake.release(); } catch {} wake = null; }
+const readLog = () => { const l = store.get(LOG_KEY, []); return Array.isArray(l) ? l : []; };
+function addLog() { const l = readLog(); l.push(new Date().toISOString()); store.set(LOG_KEY, l.slice(-500)); }
+
+// ------------------------------ drawing the live bits ------------------------------
+function alertLevel(now) {
+  if (S.alertStart === null) return 0;
+  const t = now - S.alertStart;
+  if (t < 0.4) return Math.max(0, t / 0.4);
+  if (t < BANNER_SECONDS) return 1;
+  return Math.max(0, 1 - (t - BANNER_SECONDS) / 1.2);
+}
+let lastRing = "", lastShowBanner = null, lastTouching = null, lastHeaderExpr = "";
+function updateLive(now) {
+  const a = S.phase === "running" ? Math.round(alertLevel(now) * 16) / 16 : 0;
+  const ring = S.phase === "paused" ? C.dusty : rgb(lerp(C.bubblegum, C.hot, a));
+  if (ring !== lastRing) { el.mirror.style.setProperty("--ring", ring); lastRing = ring; }
+  const showBanner = settings.banner && S.phase === "running" && now < S.bannerUntil;
+  if (showBanner !== lastShowBanner) { el.banner.classList.toggle("show", showBanner); lastShowBanner = showBanner; }
+  const expr = S.phase === "paused" ? "sleep" : (S.phase === "running" && (S.touching || a > 0.05)) ? "nudge" : "calm";
+  if (expr !== lastHeaderExpr) { setBuddy(el.brandBuddy, expr); lastHeaderExpr = expr; }
+  if (S.touching !== lastTouching) { lastTouching = S.touching; renderPill(); }
+}
+function roundRectPath(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawZone() {
+  const c = el.zone, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, w, h);
+  if (!S.zone || S.phase !== "running" || !settings.showPreview) return;
+  const pad = 4 * dpr;
+  const x0 = Math.max(S.zone[0] * w, pad), y0 = Math.max(S.zone[1] * h, pad), x1 = Math.min(S.zone[2] * w, w - pad), y1 = Math.min(S.zone[3] * h, h - pad);
+  if (x1 - x0 < 24 * dpr || y1 - y0 < 24 * dpr) return;
+  const lw = (S.touching ? 3.5 : 2.5) * dpr, r = 16 * dpr;
+  ctx.lineJoin = "round";
+  roundRectPath(ctx, x0, y0, x1 - x0, y1 - y0, r); ctx.strokeStyle = "rgba(70,10,40,.28)"; ctx.lineWidth = lw + 3 * dpr; ctx.stroke();
+  roundRectPath(ctx, x0, y0, x1 - x0, y1 - y0, r); ctx.strokeStyle = S.touching ? C.hotHex : "rgba(255,253,254,.96)"; ctx.lineWidth = lw; ctx.stroke();
+}
+function syncAspect() {
+  const vw = el.video.videoWidth, vh = el.video.videoHeight;
+  if (!vw || !vh) return;
+  const ar = S.k % 2 ? vh / vw : vw / vh;                    // a picture turned a quarter is portrait
+  if (Math.abs(ar - curAr) > 0.01) { curAr = ar; document.documentElement.style.setProperty("--ar", ar.toFixed(4)); }
+}
+function applyTurn() {                                       // show the picture the way up the detector found it
+  const feed = $("feed");
+  feed.classList.remove("turn1", "turn2", "turn3");
+  if (S.k) feed.classList.add("turn" + S.k);
+  document.documentElement.style.setProperty("--rot", (S.k * 90) + "deg");
+  syncAspect();
+  el.pill2.hidden = !(S.k && S.phase === "running" && settings.showPreview);
+}
+
+// ------------------------------ the rest of the screen ------------------------------
+function renderPill() {
+  let text, color;
+  if (S.phase === "running") { text = S.touching ? "Hand near head" : "Camera on"; color = S.touching ? "var(--hot)" : "var(--mint)"; }
+  else if (S.phase === "loading") { text = "Getting ready"; color = "var(--butter)"; }
+  else { text = "Camera off"; color = "var(--ash)"; }
+  el.pillText.textContent = text; el.pillDot.style.background = color;
+}
+function render() {
+  const p = S.phase, showFeed = p === "running" && settings.showPreview;
+  el.well.hidden = showFeed;
+  if (!showFeed) {
+    let expr = "calm", title, caption;
+    if (p === "idle") { title = "Ready when you are"; caption = "Tap Start and Buddy will look out for your hand. Your camera stays on this device."; }
+    else if (p === "loading") { title = "Getting Buddy ready"; caption = S.progress.label || "One moment\u2026"; }
+    else if (p === "paused") { expr = "sleep"; title = "Camera is off"; caption = S.notice || "Buddy is napping. Resume whenever you\u2019re ready."; }
+    else if (p === "error") { title = S.errorTitle || "Something went wrong"; caption = S.notice; }
+    else { title = "Picture hidden"; caption = "The camera is still on. Nothing is saved."; }
+    setBuddy(el.wellBuddy, expr);
+    el.wellTitle.textContent = title; el.wellCaption.textContent = caption;
+    el.progress.hidden = p !== "loading";
+    el.bar.style.width = Math.round((S.progress.pct || 0) * 100) + "%";
+  }
+  renderPill();
+  el.pill2.hidden = !(showFeed && S.k);
+  const btn = el.mainBtn;
+  btn.disabled = p === "loading";
+  btn.classList.toggle("primary", p !== "running");
+  btn.textContent = { idle: "Start camera", loading: "Starting\u2026", running: "Pause camera", paused: "Resume camera", error: "Try again" }[p];
+  const n = S.count;
+  el.countText.textContent = (p === "running" || p === "paused" || n > 0) ? (n === 0 ? "No reminders yet" : `${n} reminder${n === 1 ? "" : "s"} so far`) : "";
+  el.bannerText.textContent = settings.message;
+  lastShowBanner = null; lastTouching = null; lastHeaderExpr = ""; lastRing = "";
+  updateLive(performance.now() / 1000);
+}
+function renderProgress() {
+  el.wellCaption.textContent = S.progress.label; el.bar.style.width = Math.round(S.progress.pct * 100) + "%";
+}
+
+// ------------------------------ camera + the watching loop ------------------------------
+function friendlyCameraError(e) {
+  const name = e && e.name;
+  if (e instanceof Friendly) return e;
+  if (name === "NotAllowedError" || name === "SecurityError") return new Friendly("Camera permission is off", "Allow camera access for this page in your browser\u2019s site settings, then tap Try again.");
+  if (name === "NotFoundError" || name === "OverconstrainedError") return new Friendly("No camera found", "This device doesn\u2019t seem to have a camera Buddy can use.");
+  if (name === "NotReadableError" || name === "AbortError") return new Friendly("The camera is busy", "Another app may be using the camera. Close it, then tap Try again.");
+  return new Friendly("Something went wrong", "Buddy couldn\u2019t start the camera. Tap Try again.");
+}
+async function openCamera() {
+  if (!window.isSecureContext) throw new Friendly("This page needs https", "Open this page with an https:// address so the browser allows the camera.");
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Friendly("This browser can\u2019t use the camera here", "Try Safari or Chrome.");
+  stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15, max: 30 } } });
+  el.video.srcObject = stream;
+  el.video.muted = true; el.video.setAttribute("playsinline", "");
+  await el.video.play();
+  lastVideoTime = -1;
+}
+function stopCamera() {
+  if (stream) { for (const t of stream.getTracks()) t.stop(); stream = null; }
+  el.video.srcObject = null;
+}
+let usedFrameCallback = false, lastAnalysis = -1e9, lastHandTime = -1e9, lastFaceTime = 0;
+function schedule() {
+  if (S.phase !== "running") return;
+  const v = el.video;
+  if (v.requestVideoFrameCallback) { usedFrameCallback = true; rafId = v.requestVideoFrameCallback(onFrame); }
+  else { usedFrameCallback = false; rafId = requestAnimationFrame(onFrame); }
+}
+function stopLoop() {
+  if (rafId) { try { if (usedFrameCallback) el.video.cancelVideoFrameCallback(rafId); else cancelAnimationFrame(rafId); } catch {} }
+  rafId = 0;
+}
+function checkInterval(now) {
+  if (!S.zone) return now - lastFaceTime > NOBODY_AFTER ? NOBODY_EVERY : SEARCH_EVERY;
+  return S.touching || now - lastHandTime < ACTIVE_KEEP ? ACTIVE_EVERY : IDLE_EVERY;
+}
+function onFrame() {
+  if (S.phase !== "running") return;
+  schedule();
+  const v = el.video;
+  if (v.readyState < 2) return;
+  if (!usedFrameCallback && v.currentTime === lastVideoTime) return;
+  lastVideoTime = v.currentTime;
+  const nowMs = performance.now(), now = nowMs / 1000;
+  updateLive(now);
+  if (now - lastAnalysis < checkInterval(now)) return;       // not time for a look yet
+  lastAnalysis = now;
+  let r;
+  try { r = detector.process(v, nowMs); }
+  catch (e) { console.error(e); stopLoop(); stopCamera(); releaseWake(); S.phase = "error"; S.errorTitle = "Something went wrong"; S.notice = "Buddy had trouble looking for your hand. Tap Try again."; render(); return; }
+  if (r.k !== S.k) { S.k = r.k; applyTurn(); timer.reset(); }
+  syncAspect();
+  S.zone = r.zone; S.touching = r.touching;
+  if (r.zone) lastFaceTime = now;
+  if (r.hands) lastHandTime = now;
+  timer.hold = settings.hold; timer.cooldown = settings.cooldown;
+  if (timer.update(now, r.touching)) fireReminder(now);
+  drawZone(); updateLive(now);
+}
+function fireReminder(now) {
+  S.count++; S.alertStart = now; S.bannerUntil = now + BANNER_SECONDS;
+  if (settings.sound) playAlert(settings.volume);
+  if (settings.keepLog) addLog();
+  try { if (navigator.vibrate) navigator.vibrate(60); } catch {}
+  render();
+}
+async function start() {
+  const my = ++token;
+  ensureAudio();
+  S.notice = ""; S.errorTitle = ""; S.touching = false; S.zone = null; timer.reset();
+  try {
+    if (!detector) {
+      S.phase = "loading"; S.progress = { label: "Getting ready\u2026", pct: 0.02 }; render();
+      const d = await buildDetector((label, pct) => { if (my === token) { S.progress = { label, pct }; renderProgress(); } });
+      if (my !== token) { d.close(); return; }
+      detector = d;
+    }
+    S.phase = "loading"; S.progress = { label: "Starting the camera\u2026", pct: 1 }; render();
+    await openCamera();
+    if (my !== token) { stopCamera(); return; }
+    S.phase = "running"; S.k = detector.k; lastAnalysis = -1e9; lastHandTime = -1e9; lastFaceTime = performance.now() / 1000;
+    render(); applyTurn(); acquireWake();
+    stopLoop(); schedule();
+  } catch (e) {
+    if (my !== token) return;
+    stopCamera(); releaseWake();
+    const f = friendlyCameraError(e);
+    if (!(e instanceof Friendly)) console.error(e);
+    S.phase = "error"; S.errorTitle = f.title; S.notice = f.caption; render();
+  }
+}
+function pause(notice = "") {
+  token++; stopLoop(); stopCamera(); releaseWake();
+  S.phase = "paused"; S.notice = notice; S.touching = false; S.zone = null; timer.reset();
+  drawZone(); render();
+}
+el.mainBtn.addEventListener("click", () => { if (S.phase === "running") pause(); else if (S.phase !== "loading") start(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && (S.phase === "running" || S.phase === "loading")) pause("Paused while this page was out of view. Tap Resume when you\u2019re back.");
+});
+
+// ------------------------------ preferences ------------------------------
+function syncPrefs() {
+  for (const k of ["sound", "banner", "showPreview", "keepAwake", "keepLog"]) $("sw-" + k).setAttribute("aria-checked", String(!!settings[k]));
+  $("val-hold").textContent = secondsText(settings.hold);
+  $("val-cooldown").textContent = secondsText(settings.cooldown);
+  $("val-volume").textContent = VOLUMES[settings.volume - 1][0];
+  if (document.activeElement !== el.message) el.message.value = settings.message;
+  for (const b of el.presets.children) b.setAttribute("aria-pressed", String(b.textContent === settings.message));
+}
+for (const text of PRESETS) {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = text;
+  b.addEventListener("click", () => { settings.message = text; el.message.value = text; saveSettings(); syncPrefs(); render(); });
+  el.presets.appendChild(b);
+}
+for (const k of ["sound", "banner", "showPreview", "keepAwake", "keepLog"]) {
+  $("sw-" + k).addEventListener("click", () => {
+    settings[k] = !settings[k]; saveSettings(); syncPrefs(); render();
+    if (k === "keepAwake") { if (settings.keepAwake && S.phase === "running") acquireWake(); else releaseWake(); }
+  });
+}
+for (const b of document.querySelectorAll(".round")) {
+  b.addEventListener("click", () => {
+    const key = b.dataset.key, list = key === "hold" ? HOLD_CHOICES : key === "cooldown" ? COOLDOWN_CHOICES : [1, 2, 3, 4, 5];
+    const i = Math.max(0, Math.min(list.length - 1, nearestIndex(list, settings[key]) + Number(b.dataset.d)));
+    settings[key] = list[i]; saveSettings(); syncPrefs();
+    if (key === "volume") { ensureAudio(); playAlert(settings.volume); }          // so you hear what you just chose
+  });
+}
+el.message.addEventListener("input", () => { const m = cleanMessage(el.message.value); if (m) { settings.message = m; saveSettings(); el.bannerText.textContent = m; syncPrefs(); } });
+el.message.addEventListener("blur", () => { el.message.value = settings.message; syncPrefs(); });
+$("tryBeep").addEventListener("click", () => { ensureAudio(); playAlert(settings.volume); });
+function openPrefs() { syncPrefs(); el.prefs.hidden = false; el.prefs.scrollTop = 0; $("doneBtn").focus({ preventScroll: true }); }
+function closePrefs() { el.prefs.hidden = true; render(); el.prefsBtn.focus({ preventScroll: true }); }
+el.prefsBtn.addEventListener("click", openPrefs);
+el.doneBtn.addEventListener("click", closePrefs);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!el.logSheet.hidden) el.logSheet.hidden = true; else if (!el.prefs.hidden) closePrefs(); } });
+
+// the private log
+function openLog() {
+  const l = readLog();
+  el.logCount.textContent = l.length === 0 ? "" : `${l.length} reminder${l.length === 1 ? "" : "s"} saved on this device`;
+  el.logList.innerHTML = "";
+  if (!l.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = settings.keepLog ? "Nothing yet." : "Nothing saved. Turn the log on to start keeping one."; el.logList.appendChild(li); }
+  for (const iso of l.slice().reverse()) { const li = document.createElement("li"); li.textContent = new Date(iso).toLocaleString(); el.logList.appendChild(li); }
+  el.logSheet.hidden = false; $("logClose").focus({ preventScroll: true });
+}
+$("viewLog").addEventListener("click", openLog);
+$("logClose").addEventListener("click", () => { el.logSheet.hidden = true; });
+$("logClear").addEventListener("click", () => { store.set(LOG_KEY, []); openLog(); });
+$("logCopy").addEventListener("click", async () => {
+  const text = readLog().map((iso) => new Date(iso).toLocaleString()).join("\n");
+  try { await navigator.clipboard.writeText(text); $("logCopy").textContent = "Copied"; } catch { $("logCopy").textContent = "Couldn\u2019t copy"; }
+  setTimeout(() => { $("logCopy").textContent = "Copy"; }, 1500);
+});
+el.logSheet.addEventListener("click", (e) => { if (e.target === el.logSheet) el.logSheet.hidden = true; });
+
+// ------------------------------ start-up ------------------------------
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+if (isIOS && !standalone && !store.get(TIP_KEY, false)) el.tip.hidden = false;
+el.tipClose.addEventListener("click", () => { el.tip.hidden = true; store.set(TIP_KEY, true); });
+window.addEventListener("resize", () => { drawZone(); });
+render();
+</script>
+</body>
+</html>
